@@ -21,21 +21,41 @@
   input::placeholder { color: #98a2b3; font-weight: 400; }
   #namaTampil { margin-top: 8px; min-height: 18px; font-size: 14px; font-weight: 700; }
   button { width: 100%; font-weight: 700; cursor: pointer; }
+  #ingat { margin-top: 8px; padding: 10px 13px; border-radius: 12px; font-size: 13px; font-weight: 700; background: #fff6e0; color: #8a5a00; }
+  .tabs button.selesai:not(.on) { background: #e9f6f4; border-color: #e9f6f4; color: #047857; }
   .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 14px; }
   .tabs button { padding: 12px 0; font-size: 12px; border-radius: 11px; border: 1.5px solid #e4e7ec; background: #fff; color: #172033; }
   .tabs button.on { background: #0f2f55; border-color: #0f2f55; color: #fff; }
-  #zona { white-space: pre-line; padding: 13px; border-radius: 14px; border: 1.5px solid #e4e7ec; font-size: 13.5px; font-weight: 700; color: #475467; }
-  #zona.dalam { color: #047857; border-color: #a7f3d0; }
-  #zona.luar { color: #b42318; border-color: #fecdca; background: #fef3f2; }
-  #gps { font-size: 11px; font-weight: 400; color: #667085; border: 0; padding: 4px 14px; }
+  .zona { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #e4e7ec; color: #475467; transition: background .25s, border-color .25s, color .25s; }
+  .zona svg { flex: none; }
+  .zona > div { flex: 1; min-width: 0; }
+  #zona { white-space: pre-line; font-size: 13.5px; font-weight: 700; }
+  #gps { display: block; font-size: 11px; font-weight: 400; color: inherit; opacity: .75; border: 0; padding: 2px 0 0; }
+  .centang { visibility: hidden; }
+  .zona:has(.dalam) { color: #047857; border-color: #a7f3d0; }
+  .zona:has(.dalam) .centang { visibility: visible; }
+  .zona:has(.luar) { color: #b42318; border-color: #fecdca; background: #fef3f2; }
   .kamera { margin-top: 8px; padding: 14px; border-radius: 18px; background: #e9f6f4; text-align: center; }
   #judulFoto { margin: 0 0 8px; text-align: center; }
-  video, img#hasil { width: 100%; border-radius: 12px; margin-bottom: 8px; }
-  .ikon { width: 60px; height: 60px; margin: 0 auto 4px; border-radius: 50%; background: #17877c; display: flex; align-items: center; justify-content: center; }
+  video, img#hasil { display: block; width: 100%; height: 55vh; height: 55svh; object-fit: contain; background: #0b1a2e; border-radius: 12px; margin-bottom: 8px; }
+  .kamera { scroll-margin: 12px; cursor: pointer; }
+  .ikon { border: 0; padding: 0; width: 60px; height: 60px; margin: 0 auto 4px; border-radius: 50%; background: #17877c; display: flex; align-items: center; justify-content: center; }
   .kamera:has(video:not([hidden])) .ikon, .kamera:has(#hasil:not([hidden])) .ikon { display: none; }
   #foto { border: 0; background: transparent; color: #047857; font-size: 15px; padding: 8px; }
   #kirim { margin-top: 16px; padding: 17px; font-size: 16px; border: 0; border-radius: 30px; background: #17877c; color: #fff; }
   button:disabled { opacity: .45; cursor: default; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { overscroll-behavior-y: contain; }
+  button { touch-action: manipulation; transition: transform .1s, background .2s; -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled) { transform: scale(.97); }
+  @media (max-width: 360px) {
+    main { padding: 16px; }
+    .kop img { height: 44px; }
+    .kop b { font-size: 21px; }
+    .jam b { font-size: 44px; }
+    .tabs button { font-size: 11px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
   #pesan { text-align: center; font-weight: 700; min-height: 20px; overflow-wrap: anywhere; }
 </style>
 </head>
@@ -47,6 +67,7 @@
   <label for="nip">NIP</label>
   <input id="nip" autocomplete="off" placeholder="Ketik NIP Anda">
   <div id="namaTampil"></div>
+  <div id="ingat" role="status" hidden></div>
 
   <select id="tipe" hidden>
     <option value="masuk">Check In</option>
@@ -61,9 +82,13 @@
     <button type="button" data-v="Izin">Izin</button>
   </div>
 
-  <div id="areaLokasi">
-    <div id="zona">Mencari lokasi...</div>
-    <input id="gps" readonly placeholder="Lokasi GPS (otomatis)">
+  <div id="areaLokasi" class="zona">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+    <div>
+      <div id="zona">Mencari lokasi...</div>
+      <input id="gps" readonly tabindex="-1" aria-label="Lokasi GPS">
+    </div>
+    <svg class="centang" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
   </div>
 
   <div id="areaKet" hidden>
@@ -71,11 +96,11 @@
     <input id="ket" maxlength="300">
   </div>
 
-  <div class="kamera">
+  <div class="kamera" id="kamera">
     <label id="judulFoto">FOTO SELFIE (WAJIB KAMERA)</label>
     <video id="video" playsinline muted hidden></video>
     <img id="hasil" alt="Hasil foto" hidden>
-    <div class="ikon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+    <button type="button" class="ikon" aria-label="Ambil foto"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     <button id="foto" type="button">Ambil Foto</button>
   </div>
 
@@ -88,7 +113,7 @@
   var API = 'https://script.google.com/macros/s/AKfycbwefT0OBsiyEdshNh7YnG2_dbghjantBsv0gzr2TboTQ0AB7JwJtO4qYhWHXyJjfJ58/exec';
 
   var el = function (id) { return document.getElementById(id); };
-  var nipSah = '', tunda = null, kantor = null, posisi = null, gambar = '', aliran = null, sibuk = false, sesi = 0;
+  var catatan = {}, nipSah = '', tunda = null, kantor = null, posisi = null, gambar = '', aliran = null, sibuk = false, sesi = 0;
 
   function tampil(t) { el('pesan').textContent = t; }
   function hadir() { return el('tipe').value === 'masuk' || el('tipe').value === 'pulang'; }
@@ -112,9 +137,36 @@
       jarak(kantor.titik[0], kantor.titik[1], posisi.latitude, posisi.longitude) <= kantor.radius);
   }
 
+  // Alasan tipe yang dipilih tidak boleh dikirim lagi ('' = boleh)
+  function larangan(t) {
+    if (catatan.izin) return 'Hari ini Anda sudah mengajukan ' + catatan.izin + '.';
+    if (t === 'masuk') return catatan.masuk ? 'Anda sudah Check In hari ini pukul ' + catatan.masuk + '.' : '';
+    if (t === 'pulang') {
+      if (catatan.pulang) return 'Anda sudah Check Out hari ini pukul ' + catatan.pulang + '.';
+      return catatan.masuk ? '' : 'Anda belum Check In hari ini.';
+    }
+    return catatan.masuk ? 'Anda sudah Check In hari ini, tidak bisa mengajukan ' + t + '.' : '';
+  }
+
+  function ingatkan() {
+    var alasan = nipSah ? larangan(el('tipe').value) : '';
+    var teks = alasan;
+    if (nipSah && !alasan && el('tipe').value === 'pulang' && catatan.masuk) teks = 'Check In tercatat pukul ' + catatan.masuk + '.';
+    el('ingat').textContent = teks;
+    el('ingat').hidden = !teks;
+    Array.prototype.forEach.call(el('tabs').children, function (x) {
+      var v = x.getAttribute('data-v');
+      var selesai = !!nipSah && ((v === 'masuk' && !!catatan.masuk) || (v === 'pulang' && !!catatan.pulang) || v === catatan.izin);
+      x.classList.toggle('selesai', selesai);
+      x.textContent = { masuk: 'Check In', pulang: 'Check Out' }[v] || v;
+      if (selesai) x.textContent += ' \u2713';
+    });
+    return !!alasan;
+  }
+
   function segarkan() {
     var z = el('zona');
-    el('gps').value = posisi ? posisi.latitude.toFixed(7) + ', ' + posisi.longitude.toFixed(7) : '';
+    el('gps').value = posisi ? posisi.latitude.toFixed(6) + ', ' + posisi.longitude.toFixed(6) + ' (otomatis)' : '';
     z.className = '';
     if (!posisi) z.textContent = 'Mencari lokasi... (izinkan akses lokasi)';
     else if (!kantor) z.textContent = 'Memuat titik kantor...';
@@ -123,7 +175,7 @@
       z.className = dalamZona() ? 'dalam' : 'luar';
       z.textContent = dalamZona() ? 'Anda berada dalam zona absen' : 'Anda berada di luar zona absen';
     }
-    el('kirim').disabled = sibuk || !nipSah || !kantor || (hadir() && !dalamZona());
+    el('kirim').disabled = ingatkan() || sibuk || !nipSah || !kantor || (hadir() && !dalamZona());
   }
 
   function cekNip() {
@@ -133,6 +185,7 @@
     panggil({ aksi: 'cek', nip: nip }).then(function (h) {
       if (nip !== el('nip').value.replace(/\s/g, '')) return;
       nipSah = h.nama ? nip : '';
+      catatan = h.status || {};
       el('namaTampil').textContent = h.nama ? 'Halo, ' + h.nama : h.pesan;
       el('namaTampil').style.color = h.nama ? '#047857' : '#b42318';
       if (h.nama) { try { localStorage.setItem('nip', nip); } catch (e) {} }
@@ -162,6 +215,16 @@
     el('foto').textContent = 'Ambil Foto';
   }
 
+  // Geser layar agar kamera dan tombol jepret terlihat utuh
+  function geser() {
+    requestAnimationFrame(function () { el('kamera').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  }
+
+  // Ikon dan seluruh kotak kamera juga bisa ditekan
+  el('kamera').onclick = function (e) {
+    if (e.target !== el('foto') && !aliran && !gambar) el('foto').onclick();
+  };
+
   // Foto hanya dari kamera langsung, tidak ada pilihan galeri
   el('foto').onclick = function () {
     var v = el('video');
@@ -177,6 +240,7 @@
       el('hasil').src = gambar;
       el('hasil').hidden = false;
       el('foto').textContent = 'Foto Ulang';
+      geser();
       return;
     }
     hapusFoto();
@@ -189,6 +253,7 @@
         v.srcObject = s;
         v.hidden = false;
         v.play();
+        geser();
         el('foto').textContent = 'Jepret';
         tampil('');
       })
@@ -209,7 +274,7 @@
   Array.prototype.forEach.call(el('tabs').children, function (t) {
     t.onclick = function () {
       el('tipe').value = t.getAttribute('data-v');
-      Array.prototype.forEach.call(el('tabs').children, function (x) { x.className = x === t ? 'on' : ''; });
+      Array.prototype.forEach.call(el('tabs').children, function (x) { x.classList.toggle('on', x === t); });
       el('tipe').onchange();
     };
   });
@@ -222,6 +287,11 @@
   }
   detak();
   setInterval(detak, 1000);
+
+  // Halaman yang dibuka lagi (misalnya esok hari) memeriksa ulang status
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && nipSah) cekNip();
+  });
 
   el('kirim').onclick = function () {
     var tipe = el('tipe').value;
@@ -242,6 +312,7 @@
         hapusFoto();
         el('ket').value = '';
       }
+      cekNip(); // perbarui pengingat
     }).catch(function () { tampil('Gagal terkirim, coba lagi.'); })
       .then(function () { sibuk = false; segarkan(); });
   };
