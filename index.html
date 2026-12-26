@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Absensi Karyawan</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, Arial, sans-serif;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #0b0c10;
+      color: #e5e7eb;
+    }
+
+    main {
+      max-width: 420px;
+      margin: auto;
+      background: #16171d;
+      padding: 24px;
+      border-radius: 20px;
+      border: 1px solid #2a2c35;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      text-align: center;
+      font-size: 24px;
+      color: #fbbf24;
+    }
+
+    label {
+      display: block;
+      margin: 16px 0 6px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #9ca3af;
+    }
+
+    select,
+    input,
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 1px solid #343741;
+      background: #101116;
+      color: #e5e7eb;
+    }
+
+    button {
+      font-weight: bold;
+      margin-top: 8px;
+      border-color: #fbbf24;
+      color: #fbbf24;
+    }
+
+    #kirim {
+      margin-top: 24px;
+      border: 0;
+      background: linear-gradient(90deg, #fbbf24, #f97316);
+      color: #111;
+    }
+
+    button:disabled {
+      opacity: .45;
+    }
+
+    video,
+    img {
+      width: 100%;
+      border-radius: 10px;
+      margin-top: 8px;
+    }
+
+    #zona {
+      padding: 14px;
+      border-radius: 10px;
+      font-weight: bold;
+      background: #27272a;
+    }
+
+    #zona.dalam {
+      background: #14532d;
+    }
+
+    #zona.luar {
+      background: #7f1d1d;
+    }
+
+    #gps {
+      margin-top: 8px;
+      color: #9ca3af;
+    }
+
+    #pesan {
+      text-align: center;
+      font-weight: bold;
+      min-height: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>ABSENSI KARYAWAN</h1>
+
+    <label for="nama">NAMA KARYAWAN</label>
+    <select id="nama">
+      <option value="">Memuat nama...</option>
+    </select>
+
+    <label for="tipe">TIPE ABSENSI</label>
+    <select id="tipe">
+      <option value="masuk">Check In</option>
+      <option value="pulang">Check Out</option>
+      <option value="Sakit">Sakit</option>
+      <option value="Izin">Izin</option>
+    </select>
+
+    <div id="areaLokasi">
+      <label>LOKASI KERJA</label>
+      <div id="zona">Mencari lokasi...</div>
+      <input id="gps" readonly placeholder="Lokasi GPS (otomatis)">
+    </div>
+
+    <div id="areaKet" hidden>
+      <label for="ket">KETERANGAN</label>
+      <input id="ket" maxlength="300">
+    </div>
+
+    <label id="judulFoto">FOTO SELFIE (WAJIB KAMERA)</label>
+    <video id="video" playsinline muted hidden></video>
+    <img id="hasil" alt="Hasil foto" hidden>
+    <button id="foto" type="button">Buka Kamera</button>
+
+    <button id="kirim" type="button">KIRIM ABSENSI</button>
+    <p id="pesan"></p>
+  </main>
+
+  <script>
+    // TEMPEL link Web App Apps Script Anda di sini
+    var API = 'https://script.google.com/macros/s/AKfycbwefT0OBsiyEdshNh7YnG2_dbghjantBsv0gzr2TboTQ0AB7JwJtO4qYhWHXyJjfJ58/exec';
+
+    var el = function (id) {return document.getElementById(id);};
+    var kantor = null, posisi = null, gambar = '', aliran = null, sibuk = false, sesi = 0;
+
+    function tampil(t) {el('pesan').textContent = t;}
+    function hadir() {return el('tipe').value === 'masuk' || el('tipe').value === 'pulang';}
+
+    function panggil(data) {
+      return fetch(API, {
+        method: 'POST',
+        headers: {'Content-Type': 'text/plain;charset=utf-8'},
+        body: JSON.stringify(data)
+      }).then(function (r) {return r.json();});
+    }
+
+    function jarak(a, b, c, d) {
+      var r = Math.PI / 180;
+      var x = Math.sin((c - a) * r / 2), y = Math.sin((d - b) * r / 2);
+      return Math.round(12742000 * Math.asin(Math.sqrt(x * x + Math.cos(a * r) * Math.cos(c * r) * y * y)));
+    }
+
+    function dalamZona() {
+      return !!(kantor && posisi && posisi.accuracy <= 100 &&
+        jarak(kantor.titik[0], kantor.titik[1], posisi.latitude, posisi.longitude) <= kantor.radius);
+    }
+
+    function segarkan() {
+      var z = el('zona');
+      el('gps').value = posisi ? posisi.latitude.toFixed(7) + ', ' + posisi.longitude.toFixed(7) : '';
+      z.className = '';
+      if (!posisi) z.textContent = 'Mencari lokasi... (izinkan akses lokasi)';
+      else if (!kantor) z.textContent = 'Memuat titik kantor...';
+      else if (posisi.accuracy > 100) z.textContent = 'Sinyal GPS kurang akurat, coba di luar ruangan';
+      else {
+        z.className = dalamZona() ? 'dalam' : 'luar';
+        z.textContent = dalamZona() ? 'Anda berada dalam zona absen' : 'Anda berada di luar zona absen';
+      }
+      el('kirim').disabled = sibuk || !kantor || (hadir() && !dalamZona());
+    }
+
+    function matikanKamera() {
+      sesi++;
+      if (aliran) aliran.getTracks().forEach(function (t) {t.stop();});
+      aliran = null;
+      el('video').hidden = true;
+    }
+
+    function hapusFoto() {
+      matikanKamera();
+      gambar = '';
+      el('hasil').hidden = true;
+      el('foto').textContent = 'Buka Kamera';
+    }
+
+    // Foto hanya dari kamera langsung, tidak ada pilihan galeri
+    el('foto').onclick = function () {
+      var v = el('video');
+      if (aliran) {
+        if (!v.videoWidth) return;
+        var skala = Math.min(1, 1200 / Math.max(v.videoWidth, v.videoHeight));
+        var c = document.createElement('canvas');
+        c.width = v.videoWidth * skala;
+        c.height = v.videoHeight * skala;
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        gambar = c.toDataURL('image/jpeg', 0.8);
+        matikanKamera();
+        el('hasil').src = gambar;
+        el('hasil').hidden = false;
+        el('foto').textContent = 'Foto Ulang';
+        return;
+      }
+      hapusFoto();
+      var ini = sesi;
+      var arah = el('tipe').value === 'masuk' || el('tipe').value === 'pulang' ? 'user' : 'environment';
+      navigator.mediaDevices.getUserMedia({video: {facingMode: arah, width: {ideal: 1280}}, audio: false})
+        .then(function (s) {
+          if (ini !== sesi || aliran) return s.getTracks().forEach(function (t) {t.stop();});
+          aliran = s;
+          v.srcObject = s;
+          v.hidden = false;
+          v.play();
+          el('foto').textContent = 'Ambil Foto';
+          tampil('');
+        })
+        .catch(function () {tampil('Kamera tidak bisa dibuka. Izinkan kamera, lalu buka di Chrome atau Safari.');});
+    };
+
+    el('tipe').onchange = function () {
+      var t = el('tipe').value;
+      hapusFoto();
+      tampil('');
+      el('areaLokasi').hidden = !hadir();
+      el('areaKet').hidden = hadir();
+      el('judulFoto').textContent = hadir() ? 'FOTO SELFIE (WAJIB KAMERA)'
+        : t === 'Sakit' ? 'FOTO SURAT DOKTER (WAJIB KAMERA)' : 'FOTO SURAT IZIN (OPSIONAL)';
+      segarkan();
+    };
+
+    el('kirim').onclick = function () {
+      var nama = el('nama').value, tipe = el('tipe').value;
+      if (!nama) return tampil('Pilih nama dulu.');
+      if (tipe !== 'Izin' && !gambar) return tampil('Ambil foto dulu.');
+      if (tipe === 'Izin' && !el('ket').value.trim()) return tampil('Isi alasan izin.');
+      var data = hadir()
+        ? {aksi: 'absen', jenis: tipe, lat: posisi.latitude, lng: posisi.longitude, akurasi: posisi.accuracy}
+        : {aksi: 'izin', jenis: tipe, keterangan: el('ket').value};
+      data.nama = nama;
+      data.foto = gambar;
+      sibuk = true;
+      segarkan();
+      tampil('Mengirim, mohon tunggu...');
+      panggil(data).then(function (h) {
+        tampil(h.pesan);
+        if (/berhasil|terkirim/.test(h.pesan)) {
+          hapusFoto();
+          el('ket').value = '';
+          try {localStorage.setItem('nama', nama);} catch (e) { }
+        }
+      }).catch(function () {tampil('Gagal terkirim, coba lagi.');})
+        .then(function () {sibuk = false; segarkan();});
+    };
+
+    navigator.geolocation.watchPosition(
+      function (p) {posisi = p.coords; segarkan();},
+      function () {posisi = null; segarkan();},
+      {enableHighAccuracy: true, maximumAge: 0});
+
+    panggil({aksi: 'awal'}).then(function (h) {
+      if (h.pesan) return tampil(h.pesan);
+      var pilih = el('nama');
+      pilih.options[0].text = 'Pilih nama';
+      h.nama.forEach(function (n) {pilih.add(new Option(n, n));});
+      try {
+        var lama = localStorage.getItem('nama');
+        if (h.nama.indexOf(lama) > -1) pilih.value = lama;
+      } catch (e) { }
+      if (h.titik.length === 2 && h.titik[0] && h.titik[1]) kantor = h;
+      else tampil('Titik kantor belum diisi admin.');
+      segarkan();
+    }).catch(function () {tampil('Tidak bisa terhubung ke server.');});
+
+    segarkan();
+  </script>
+</body>
+
+</html>
